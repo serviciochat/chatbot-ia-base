@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat Asistente - Norbidata</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: #f1f5f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 12px;
+    }
+    .chat-box {
+      width: 100%;
+      max-width: 440px;
+      height: 82vh;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .chat-header {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 14px 16px;
+      font-weight: 600;
+      font-size: 16px;
+    }
+    .chat-header small {
+      display: block;
+      font-weight: 400;
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .chat-messages {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 82%;
+      padding: 10px 13px;
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.45;
+      white-space: pre-line;
+    }
+    .bot {
+      background: #e2e8f0;
+      color: #0f172a;
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+    .user {
+      background: #2563eb;
+      color: #ffffff;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+    .chat-input {
+      display: flex;
+      gap: 8px;
+      padding: 10px;
+      border-top: 1px solid #e2e8f0;
+      background: #ffffff;
+    }
+    .chat-input input {
+      flex: 1;
+      padding: 11px 13px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 14px;
+      outline: none;
+    }
+    .chat-input button {
+      padding: 0 16px;
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-box">
+    <div class="chat-header">
+      Asistente Virtual
+      <small>En línea • Respuesta inmediata</small>
+    </div>
+    <div class="chat-messages" id="messages">
+      <div class="msg bot">¡Hola! ¿En qué puedo ayudarte hoy?</div>
+    </div>
+    <form class="chat-input" id="form">
+      <input type="text" id="input" placeholder="Escribe tu mensaje aquí..." autocomplete="off" required />
+      <button type="submit">Enviar</button>
+    </form>
+  </div>
+
+  <script>
+    const WORKER_URL = "https://chatbot-ia-base.norbidatasolucion.workers.dev";
+    const messagesEl = document.getElementById("messages");
+    const formEl = document.getElementById("form");
+    const inputEl = document.getElementById("input");
+
+    function addMessage(text, sender) {
+      const div = document.createElement("div");
+      div.className = `msg ${sender}`;
+      div.textContent = text;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    formEl.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = inputEl.value.trim();
+      if (!text) return;
+
+      addMessage(text, "user");
+      inputEl.value = "";
+      const loadingId = "loading_" + Date.now();
+      const loadingDiv = document.createElement("div");
+      loadingDiv.className = "msg bot";
+      loadingDiv.id = loadingId;
+      loadingDiv.textContent = "Escribiendo...";
+      messagesEl.appendChild(loadingDiv);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+
+      try {
+        const res = await fetch(WORKER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text })
+        });
+        const data = await res.json();
+        document.getElementById(loadingId)?.remove();
+        addMessage(data.reply || data.response || data.message || JSON.stringify(data), "bot");
+      } catch (err) {
+        document.getElementById(loadingId)?.remove();
+        addMessage("Hubo un error al conectar con el servidor. Revisa tu Worker.", "bot");
+      }
+    });
+  </script>
+</body>
+</html>
