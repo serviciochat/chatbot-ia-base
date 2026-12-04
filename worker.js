@@ -34,7 +34,7 @@ export default {
         { role: "user", parts: [{ text: message }] }
       ];
 
-      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${env.GEMINI_API_KEY}`;
+      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${env.GEMINI_API_KEY}`;
 
       const response = await fetch(geminiUrl, {
         method: "POST",
