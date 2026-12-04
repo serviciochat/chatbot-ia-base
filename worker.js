@@ -6,7 +6,7 @@ export default {
       "Access-Control-Allow-Headers": "Content-Type",
     };
 
-    const fallbackReply =
+    const baseReply =
       "Comuníquese al WhatsApp para más información con respecto de tu consulta.";
 
     if (request.method === "OPTIONS") {
@@ -24,7 +24,7 @@ export default {
       }
 
       if (!env.GEMINI_API_KEY || !String(env.GEMINI_API_KEY).trim()) {
-        return new Response(JSON.stringify({ reply: fallbackReply }), {
+        return new Response(JSON.stringify({ reply: `${baseReply} [M1]` }), {
           status: 200,
           headers: { ...corsHeaders, "Content-Type": "application/json" }
         });
@@ -94,12 +94,15 @@ export default {
         }
       }
 
-      return new Response(JSON.stringify({ reply: reply || fallbackReply }), {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" }
-      });
+      return new Response(
+        JSON.stringify({ reply: reply || `${baseReply} [M2]` }),
+        {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" }
+        }
+      );
     } catch (err) {
-      return new Response(JSON.stringify({ reply: fallbackReply }), {
+      return new Response(JSON.stringify({ reply: `${baseReply} [M3]` }), {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" }
       });
