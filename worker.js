@@ -13,6 +13,20 @@ export default {
     try {
       const { message, history = [] } = await request.json();
 
+      if (!message || typeof message !== "string") {
+        return new Response(JSON.stringify({ reply: "Escribe un mensaje válido." }), {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" }
+        });
+      }
+
+      if (!env.GEMINI_API_KEY) {
+        return new Response(JSON.stringify({ reply: "Error: falta configurar GEMINI_API_KEY en Cloudflare." }), {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" }
+        });
+      }
+
       const systemText = env.NEGOCIO_INFO || "Eres un asistente virtual amable que responde en español.";
 
       const contents = [
@@ -38,14 +52,23 @@ export default {
       });
 
       const data = await response.json();
-      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "No pude responder en este momento.";
+
+      if (!response.ok || data.error) {
+        const errMsg = data?.error?.message || `Error HTTP ${response.status}`;
+        return new Response(JSON.stringify({ reply: `Error Gemini: ${errMsg}` }), {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" }
+        });
+      }
+
+      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Sin respuesta de Gemini.";
 
       return new Response(JSON.stringify({ reply }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" }
       });
     } catch (err) {
-      return new Response(JSON.stringify({ error: "Error en el servidor" }), {
-        status: 500,
+      return new Response(JSON.stringify({ reply: `Error en el servidor: ${err.message}` }), {
+        status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" }
       });
     }
